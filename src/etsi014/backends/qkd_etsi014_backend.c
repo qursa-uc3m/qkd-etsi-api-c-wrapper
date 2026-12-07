@@ -278,8 +278,7 @@ int parse_response_to_qkd_keys(const char *response,
     return 0;
 }
 
-static char *build_post_data(const qkd_key_ids_t *key_ids,
-                             const char *master_sae_id) {
+char *build_key_ids_post_data(const qkd_key_ids_t *key_ids) {
     json_t *root = json_object();
     json_t *ids = json_array();
     if (!root || !ids) {
@@ -305,17 +304,6 @@ static char *build_post_data(const qkd_key_ids_t *key_ids,
             json_decref(ids);
             return NULL;
         }
-#if defined(QKD_USE_QUKAYDEE) && QKD_USE_QUKAYDEE
-        if (json_object_set_new(entry, "master_SAE_ID",
-                                json_string(master_sae_id)) != 0) {
-            json_decref(entry);
-            json_decref(root);
-            json_decref(ids);
-            return NULL;
-        }
-#else
-        (void)master_sae_id;
-#endif
         if (json_array_append(ids, entry) != 0) {
             json_decref(entry);
             json_decref(root);
@@ -529,7 +517,7 @@ static uint32_t get_key_with_ids(const char *kme_hostname,
         return QKD_STATUS_BAD_REQUEST;
 
     char *url = build_url(kme_hostname, master_sae_id, "dec_keys");
-    char *post_data = build_post_data(key_ids, master_sae_id);
+    char *post_data = build_key_ids_post_data(key_ids);
     if (!url || !post_data) {
         free(url);
         free(post_data);
